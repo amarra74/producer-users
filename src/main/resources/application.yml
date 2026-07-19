@@ -1,0 +1,54 @@
+server:
+  port: ${PRODUCER_USERS_PORT:8082}
+
+spring:
+  application:
+    name: producer-users
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    admin:
+      auto-create: true
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+        acks: all
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+        delivery.timeout.ms: 120000
+        request.timeout.ms: 30000
+        linger.ms: 5
+        compression.type: snappy
+
+app:
+  kafka:
+    topics:
+      user-events: ${KAFKA_TOPIC_USER_EVENTS:users.events}
+    partitions: ${KAFKA_TOPIC_PARTITIONS:6}
+    replicas: ${KAFKA_TOPIC_REPLICAS:1}
+  time:
+    local-zone: ${APP_LOCAL_ZONE:Europe/Rome}
+
+logging:
+  pattern:
+    level: "%5p [correlationId:%X{correlationId:-}]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: producer-users
+    description: Microservizio REST che produce eventi Kafka per users-api
+    version: 1.0.0

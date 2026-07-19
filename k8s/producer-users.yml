@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: producer-users
+  namespace: users-api
+  labels:
+    app: producer-users
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: producer-users
+  template:
+    metadata:
+      labels:
+        app: producer-users
+    spec:
+      containers:
+        - name: producer-users
+          image: ghcr.io/amarra74/producer-users:k8s-local
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8082
+          env:
+            - name: PRODUCER_USERS_PORT
+              value: "8082"
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: KAFKA_TOPIC_USER_EVENTS
+              value: users.events
+            - name: KAFKA_TOPIC_PARTITIONS
+              value: "6"
+            - name: KAFKA_TOPIC_REPLICAS
+              value: "1"
+            - name: APP_LOCAL_ZONE
+              value: Europe/Rome
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8082
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8082
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: producer-users
+  namespace: users-api
+  labels:
+    app: producer-users
+spec:
+  selector:
+    app: producer-users
+  ports:
+    - name: http
+      port: 8082
+      targetPort: 8082
+  type: ClusterIP
